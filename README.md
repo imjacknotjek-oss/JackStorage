@@ -4,6 +4,8 @@ Android personal storage and daily-life companion.
 
 - Package: `com.jackmiller.storageid`
 - Kotlin + Jetpack Compose + Material 3
+- Minimum target: Android 5.0 (API 21); compatibility is subject to dependency/build and device testing
+- Adaptive rendering: app follows the device display/system refresh behavior; 120 FPS is not guaranteed
 - File library via Android Storage Access Framework
 - Audio mini-player, daily check-ins, travel distance and finance log
 - Indonesian / English and light / dark theme
