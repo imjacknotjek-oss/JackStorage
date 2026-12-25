@@ -4,15 +4,6 @@ plugins {
  id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val signingKeystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
-val signingKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
-val signingKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")
-val signingStorePassword = System.getenv("SIGNING_STORE_PASSWORD")
-val hasReleaseSigning = !signingKeystorePath.isNullOrBlank()
-    && !signingKeyAlias.isNullOrBlank()
-    && !signingKeyPassword.isNullOrBlank()
-    && !signingStorePassword.isNullOrBlank()
-
 android {
  namespace = "com.jackmiller.storageid"
  compileSdk = 35
@@ -23,21 +14,11 @@ android {
   versionCode = 1
   versionName = "1.0.0"
  }
- signingConfigs {
-  if (hasReleaseSigning) {
-   create("release") {
-    storeFile = file(signingKeystorePath!!)
-    storePassword = signingStorePassword
-    keyAlias = signingKeyAlias
-    keyPassword = signingKeyPassword
-   }
-  }
- }
  buildTypes {
   release {
-   if (hasReleaseSigning) {
-    signingConfig = signingConfigs.getByName("release")
-   }
+   // Personal-use release APK signed with the automatically generated debug key.
+   // No private keystore or GitHub Secrets are required.
+   signingConfig = signingConfigs.getByName("debug")
    isMinifyEnabled = true
    isShrinkResources = true
    proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
