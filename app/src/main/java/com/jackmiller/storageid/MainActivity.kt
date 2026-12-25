@@ -69,8 +69,9 @@ class MainActivity : ComponentActivity() {
  var song by remember { mutableStateOf("Pilih musik dari perangkat") }
  var player by remember { mutableStateOf<MediaPlayer?>(null) }
  var playing by remember { mutableStateOf(false) }
- var mediaTitle by remember { mutableStateOf("") }
- var mediaArtist by remember { mutableStateOf("") }
+ val mediaTitle = MediaSessionState.title
+ val mediaArtist = MediaSessionState.artist
+ val mediaIsPlaying = MediaSessionState.isPlaying
  val filePicker= rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   if(uri!=null) {
    runCatching { context.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
   }) { padding ->
    AnimatedContent(page,label="navigation",modifier=Modifier.padding(padding)) { p ->
     when(p) {
-     Page.Home -> Home(surface,ink,muted,files.size,distance,money,worship,meal,sleep,if(mediaTitle.isNotBlank()) mediaTitle else song,playing,{page=Page.Files},{filePicker.launch(arrayOf("audio/*"))},{ player?.let { runCatching { if(it.isPlaying) { it.pause(); playing=false } else { it.start(); playing=true } } } },{ income=it; dialog=true },{ openYouTubeMusic(context) },{ context.startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) })
+     Page.Home -> Home(surface,ink,muted,files.size,distance,money,worship,meal,sleep,if(mediaTitle.isNotBlank()) mediaTitle + if(mediaArtist.isNotBlank()) " • " + mediaArtist else "" else song,mediaIsPlaying || playing,{page=Page.Files},{filePicker.launch(arrayOf("audio/*"))},{ player?.let { runCatching { if(it.isPlaying) { it.pause(); playing=false } else { it.start(); playing=true } } } },{ income=it; dialog=true },{ openYouTubeMusic(context) },{ context.startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) })
      Page.Files -> FilesPage(surface,ink,muted,files,{filePicker.launch(arrayOf("*/*"))},{ item -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) } },{ item -> files=files-item; saveFiles(prefs,files) })
      Page.Daily -> DailyPage(surface,ink,muted,worship,meal,sleep,distance,{ worship=it; prefs.edit().putBoolean("worship",it).apply() },{ meal=it; prefs.edit().putBoolean("meal",it).apply() },{ sleep=it; prefs.edit().putBoolean("sleep",it).apply() },{ distance=it; prefs.edit().putString("distance",it).apply() })
      Page.Settings -> SettingsPage(surface,ink,muted,dark,language,{dark=it;prefs.edit().putBoolean("dark",it).apply()},{language=it;prefs.edit().putString("language",it).apply()})
