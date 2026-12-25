@@ -3,6 +3,7 @@ package com.jackmiller.storageid
 import android.content.ComponentName
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -34,27 +35,43 @@ class MediaAccessService : NotificationListenerService() {
 
     private fun refreshSessions() {
         runCatching {
-            val active = getActiveSessions(ComponentName(this, MediaAccessService::class.java))
-            controllers.keys.filter { old -> active.none { it.sessionToken == old.sessionToken } }
-                .forEach { old -> controllers.remove(old)?.let(old::unregisterCallback) }
+            val manager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
+            val active: List<MediaController> =
+                manager.getActiveSessions(ComponentName(this, MediaAccessService::class.java))
+
+            controllers.keys.toList()
+                .filter { old -> active.none { current -> current.sessionToken == old.sessionToken } }
+                .forEach { old -> controllers.remove(old)?.let { callback -> old.unregisterCallback(callback) } }
+
             active.forEach { controller ->
                 if (!controllers.containsKey(controller)) {
                     val callback = object : MediaController.Callback() {
-                        override fun onMetadataChanged(metadata: MediaMetadata?) = publish(controller)
-                        override fun onPlaybackStateChanged(state: PlaybackState?) = publish(controller)
-                        override fun onSessionDestroyed() = refreshSessions()
+                        override fun onMetadataChanged(metadata: MediaMetadata?) {
+                            publish(controller)
+                        }
+
+                        override fun onPlaybackStateChanged(state: PlaybackState?) {
+                            publish(controller)
+                        }
+
+                        override fun onSessionDestroyed() {
+                            refreshSessions()
+                        }
                     }
                     controllers[controller] = callback
                     controller.registerCallback(callback)
                 }
             }
+
             val selected = active.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
                 ?: active.firstOrNull()
             if (selected == null) {
                 MediaSessionState.title = ""
                 MediaSessionState.artist = ""
                 MediaSessionState.isPlaying = false
-            } else publish(selected)
+            } else {
+                publish(selected)
+            }
         }
     }
 
@@ -62,6 +79,18 @@ class MediaAccessService : NotificationListenerService() {
         val metadata = controller.metadata
         MediaSessionState.title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
         MediaSessionState.artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-        MediaSessionState.isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+        MediaSessionState.isPlaying =
+            controller.playbackState?.state == PlaybackState.STATE_PLAYING
+    }
+
+    override fun onListenerDisconnected() {
+        controllers.forEach { (controller, callback) ->
+            runCatching { controller.unregisterCallback(callback) }
+        }
+        controllers.clear()
+        MediaSessionState.title = ""
+        MediaSessionState.artist = ""
+        MediaSessionState.isPlaying = false
+        super.onListenerDisconnected()
     }
 }
