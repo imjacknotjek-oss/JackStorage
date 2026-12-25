@@ -1,0 +1,163 @@
+package com.jackmiller.storageid
+
+import android.content.Context
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val Blue = Color(0xFF1769E8)
+private data class FileItem(val uri:String,val name:String,val mime:String,val size:Long)
+private data class Money(val note:String,val amount:Long,val income:Boolean)
+private enum class Page { Home, Files, Daily, Settings }
+
+class MainActivity : ComponentActivity() {
+ override fun onCreate(savedInstanceState:Bundle?) {
+  super.onCreate(savedInstanceState)
+  window.statusBarColor=android.graphics.Color.TRANSPARENT
+  window.navigationBarColor=android.graphics.Color.TRANSPARENT
+  window.decorView.systemUiVisibility=android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+  setContent { JackStorage() }
+ }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun JackStorage() {
+ val context= LocalContext.current
+ val prefs= remember { context.getSharedPreferences("jack-storage",Context.MODE_PRIVATE) }
+ var dark by remember { mutableStateOf(prefs.getBoolean("dark",false)) }
+ var language by remember { mutableStateOf(prefs.getString("language","Indonesia") ?: "Indonesia") }
+ var page by remember { mutableStateOf(Page.Home) }
+ var files by remember { mutableStateOf(readFiles(prefs)) }
+ var money by remember { mutableStateOf(readMoney(prefs)) }
+ var worship by remember { mutableStateOf(prefs.getBoolean("worship",false)) }
+ var meal by remember { mutableStateOf(prefs.getBoolean("meal",false)) }
+ var sleep by remember { mutableStateOf(prefs.getBoolean("sleep",false)) }
+ var distance by remember { mutableStateOf(prefs.getString("distance","") ?: "") }
+ var note by remember { mutableStateOf("") }
+ var amount by remember { mutableStateOf("") }
+ var income by remember { mutableStateOf(true) }
+ var dialog by remember { mutableStateOf(false) }
+ var song by remember { mutableStateOf("Pilih musik dari perangkat") }
+ var player by remember { mutableStateOf<MediaPlayer?>(null) }
+ var playing by remember { mutableStateOf(false) }
+ val filePicker= rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+  if(uri!=null) {
+   runCatching { context.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+   val name=context.contentResolver.query(uri,null,null,null,null)?.use { c -> val i=c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if(c.moveToFirst() && i>=0) c.getString(i) else "File" } ?: "File"
+   val mime=context.contentResolver.getType(uri) ?: "application/octet-stream"
+   val size=context.contentResolver.query(uri,null,null,null,null)?.use { c -> val i=c.getColumnIndex(android.provider.OpenableColumns.SIZE); if(c.moveToFirst() && i>=0) c.getLong(i) else 0L } ?: 0L
+   files=files.filterNot { it.uri==uri.toString() } + FileItem(uri.toString(),name,mime,size)
+   saveFiles(prefs,files)
+   if(mime.startsWith("audio/")) { song=name; player?.release(); player=runCatching { MediaPlayer().apply { setDataSource(context,uri); prepare() } }.getOrNull(); playing=false }
+  }
+ }
+ val bg=if(dark) Color(0xFF0D1422) else Color(0xFFF2F6FD)
+ val surface=if(dark) Color(0xFF192437) else Color.White
+ val ink=if(dark) Color(0xFFEAF1FF) else Color(0xFF17243A)
+ val muted=if(dark) Color(0xFF9CAEC8) else Color(0xFF74839A)
+ MaterialTheme(colorScheme=if(dark) darkColorScheme(primary=Color(0xFF8DBAFF),background=bg,surface=surface) else lightColorScheme(primary=Blue,background=bg,surface=surface)) {
+  Scaffold(containerColor=bg,bottomBar={
+   NavigationBar(containerColor=surface,tonalElevation=0.dp,modifier=Modifier.padding(horizontal=16.dp,vertical=8.dp).clip(RoundedCornerShape(26.dp))) {
+    Page.values().forEach { p ->
+     val icon=when(p) { Page.Home->Icons.Rounded.Home; Page.Files->Icons.Rounded.Folder; Page.Daily->Icons.Rounded.EventNote; Page.Settings->Icons.Rounded.Settings }
+     NavigationBarItem(selected=page==p,onClick={page=p},icon={Icon(icon,null)},label={Text(when(p) { Page.Home->if(language=="English") "Home" else "Beranda"; Page.Files->if(language=="English") "Files" else "File"; Page.Daily->if(language=="English") "Daily" else "Harian"; Page.Settings->if(language=="English") "Settings" else "Setelan" },fontSize=10.sp)})
+    }
+   }
+  }) { padding ->
+   AnimatedContent(page,label="navigation",modifier=Modifier.padding(padding)) { p ->
+    when(p) {
+     Page.Home -> Home(surface,ink,muted,files.size,distance,money,worship,meal,sleep,song,playing,{page=Page.Files},{filePicker.launch(arrayOf("audio/*"))},{ player?.let { runCatching { if(it.isPlaying) { it.pause(); playing=false } else { it.start(); playing=true } } } },{ income=it; dialog=true })
+     Page.Files -> FilesPage(surface,ink,muted,files,{filePicker.launch(arrayOf("*/*"))},{ item -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) } },{ item -> files=files-item; saveFiles(prefs,files) })
+     Page.Daily -> DailyPage(surface,ink,muted,worship,meal,sleep,distance,{ worship=it; prefs.edit().putBoolean("worship",it).apply() },{ meal=it; prefs.edit().putBoolean("meal",it).apply() },{ sleep=it; prefs.edit().putBoolean("sleep",it).apply() },{ distance=it; prefs.edit().putString("distance",it).apply() })
+     Page.Settings -> SettingsPage(surface,ink,muted,dark,language,{dark=it;prefs.edit().putBoolean("dark",it).apply()},{language=it;prefs.edit().putString("language",it).apply()})
+    }
+   }
+  }
+  if(dialog) AlertDialog(onDismissRequest={dialog=false},title={Text(if(income) "Uang masuk" else "Uang keluar")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedTextField(note,{note=it},label={Text("Keterangan")},singleLine=true); OutlinedTextField(amount,{amount=it.filter(Char::isDigit)},label={Text("Jumlah (Rp)")},singleLine=true) }},confirmButton={TextButton(onClick={ val n=amount.toLongOrNull() ?: 0L; if(n>0) { money=money+Money(note.ifBlank { if(income) "Pemasukan" else "Pengeluaran" },n,income); saveMoney(prefs,money) }; note=""; amount=""; dialog=false }) { Text("Simpan") }},dismissButton={TextButton(onClick={dialog=false}) { Text("Batal") }})
+ }
+}
+
+@Composable private fun Home(surface:Color,ink:Color,muted:Color,count:Int,distance:String,money:List<Money>,worship:Boolean,meal:Boolean,sleep:Boolean,song:String,playing:Boolean,onFiles:()->Unit,onMusic:()->Unit,onPlay:()->Unit,onMoney:(Boolean)->Unit) {
+ val balance=money.sumOf { if(it.income) it.amount else -it.amount }
+ LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("JACK STORAGE",color=muted,fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold); Text("Your space, your day.",color=ink,fontSize=24.sp,fontWeight=FontWeight.Bold) }; Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Blue),contentAlignment=Alignment.Center) { Text("JS",color=Color.White,fontWeight=FontWeight.Black,fontSize=18.sp) } } }
+  item { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Blue,Color(0xFF073B96)))).padding(22.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("YOUR PERSONAL SPACE",color=Color.White.copy(.75f),fontSize=10.sp,letterSpacing=1.5.sp); Text(count.toString()+" files saved",color=Color.White,fontSize=29.sp,fontWeight=FontWeight.Bold); Text("Satu ruang untuk file dan keseharianmu.",color=Color.White.copy(.85f),fontSize=12.sp); Button(onClick=onFiles,colors=ButtonDefaults.buttonColors(containerColor=Color.White.copy(.2f))) { Icon(Icons.Rounded.Add,null); Text("Tambah file") } } }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) { Stat("File",count.toString(),Icons.Rounded.Folder,surface,ink,muted,Modifier.weight(1f)); Stat("Jarak",if(distance.isBlank()) "— km" else distance+" km",Icons.Rounded.Route,surface,ink,muted,Modifier.weight(1f)); Stat("Saldo","Rp "+balance.toString(),Icons.Rounded.AccountBalanceWallet,surface,ink,muted,Modifier.weight(1f)) } }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(surface).clickable(onClick=onMusic).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Blue),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.MusicNote,null,tint=Color.White) }; Column(Modifier.weight(1f).padding(horizontal=12.dp)) { Text("NOW PLAYING",color=muted,fontSize=9.sp,letterSpacing=1.5.sp); Text(song,color=ink,fontWeight=FontWeight.SemiBold,maxLines=1); Text("Pilih musik dari perangkat",color=muted,fontSize=10.sp) }; IconButton(onClick=onPlay) { Icon(if(playing) Icons.Rounded.PauseCircle else Icons.Rounded.PlayCircle,null,tint=Blue,modifier=Modifier.size(34.dp)) } } }
+  item { Header("DAILY RHYTHM","Aktivitas harian",ink) }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Day("Ibadah",worship,surface,ink,Modifier.weight(1f)); Day("Makan",meal,surface,ink,Modifier.weight(1f)); Day("Tidur",sleep,surface,ink,Modifier.weight(1f)) } }
+  item { Header("MOVEMENT","Jarak tempuh",ink) }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(surface).padding(18.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.Route,null,tint=Blue); Column(Modifier.padding(start=12.dp)) { Text("Total perjalanan",color=muted,fontSize=11.sp); Text(if(distance.isBlank()) "Belum dicatat" else distance+" km",color=ink,fontSize=20.sp,fontWeight=FontWeight.Bold) } } }
+  item { Header("MONEY FLOW","Keuangan",ink) }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) { MoneyButton("Uang masuk",true,surface,Modifier.weight(1f)){onMoney(true)}; MoneyButton("Uang keluar",false,surface,Modifier.weight(1f)){onMoney(false)} } }
+  items(money.takeLast(3).reversed()) { e -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(surface).padding(13.dp),verticalAlignment=Alignment.CenterVertically) { Icon(if(e.income) Icons.Rounded.AddCircle else Icons.Rounded.RemoveCircle,null,tint=if(e.income) Color(0xFF159B77) else Color(0xFFE07865)); Text(e.note,Modifier.weight(1f).padding(start=9.dp),color=ink); Text((if(e.income) "+" else "−")+"Rp "+e.amount,color=ink,fontWeight=FontWeight.SemiBold,fontSize=12.sp) } }
+ }
+}
+@Composable private fun Stat(label:String,value:String,icon:androidx.compose.ui.graphics.vector.ImageVector,surface:Color,ink:Color,muted:Color,modifier:Modifier) { Column(modifier.clip(RoundedCornerShape(18.dp)).background(surface).padding(11.dp)) { Icon(icon,null,tint=Blue); Spacer(Modifier.height(8.dp)); Text(value,color=ink,fontWeight=FontWeight.Bold,fontSize=12.sp,maxLines=1); Text(label,color=muted,fontSize=10.sp) } }
+@Composable private fun Header(k:String,t:String,ink:Color) { Column { Text(k,color=Blue,fontSize=9.sp,letterSpacing=1.5.sp,fontWeight=FontWeight.Bold); Text(t,color=ink,fontSize=18.sp,fontWeight=FontWeight.Bold) } }
+@Composable private fun Day(label:String,done:Boolean,surface:Color,ink:Color,modifier:Modifier) { Column(modifier.clip(RoundedCornerShape(17.dp)).background(surface).padding(13.dp)) { Icon(Icons.Rounded.CheckCircle,null,tint=if(done) Color(0xFF159B77) else Blue); Text(label,color=ink,fontWeight=FontWeight.SemiBold,fontSize=11.sp); Text(if(done) "Selesai" else "Belum",color=Color.Gray,fontSize=9.sp) } }
+@Composable private fun MoneyButton(label:String,income:Boolean,surface:Color,modifier:Modifier,onClick:()->Unit) { Row(modifier.clip(RoundedCornerShape(17.dp)).background(surface).clickable(onClick=onClick).padding(14.dp),verticalAlignment=Alignment.CenterVertically) { Icon(if(income) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,null,tint=if(income) Color(0xFF159B77) else Color(0xFFE07865)); Text(label,Modifier.padding(start=8.dp),fontWeight=FontWeight.SemiBold,fontSize=12.sp) } }
+
+@Composable private fun FilesPage(surface:Color,ink:Color,muted:Color,files:List<FileItem>,add:()->Unit,open:(FileItem)->Unit,delete:(FileItem)->Unit) {
+ var filter by remember { mutableStateOf("Semua") }; var search by remember { mutableStateOf("") }
+ val categories=listOf("Semua","Gambar","Video","Musik","Dokumen")
+ val visible=files.filter { f -> val c=when { f.mime.startsWith("image/")->"Gambar"; f.mime.startsWith("video/")->"Video"; f.mime.startsWith("audio/")->"Musik"; else->"Dokumen" }; (filter=="Semua"||filter==c)&&f.name.contains(search,true) }
+ Column(Modifier.fillMaxSize().padding(horizontal=19.dp)) {
+  Row(Modifier.padding(top=22.dp,bottom=12.dp),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("YOUR LIBRARY",color=Blue,fontSize=10.sp,letterSpacing=2.sp); Text("Penyimpanan",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold) }; FilledIconButton(onClick=add) { Icon(Icons.Rounded.Add,null) } }
+  OutlinedTextField(search,{search=it},Modifier.fillMaxWidth(),placeholder={Text("Cari file...")},leadingIcon={Icon(Icons.Rounded.Search,null)},singleLine=true,shape=RoundedCornerShape(17.dp))
+  Row(Modifier.padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)) { categories.forEach { c -> FilterChip(filter==c,{filter=c},label={Text(c,fontSize=10.sp)}) } }
+  if(visible.isEmpty()) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally) { Icon(Icons.Rounded.FolderOpen,null,tint=Blue,modifier=Modifier.size(48.dp)); Text("Belum ada file",color=ink,fontWeight=FontWeight.SemiBold); Text("Pilih file dari perangkat untuk mulai",color=muted,fontSize=11.sp) } }
+  else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=20.dp)) { items(visible,key={it.uri}) { f -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(surface).clickable { open(f) }.padding(13.dp),verticalAlignment=Alignment.CenterVertically) { val icon=when { f.mime.startsWith("image/")->Icons.Rounded.Image; f.mime.startsWith("video/")->Icons.Rounded.Movie; f.mime.startsWith("audio/")->Icons.Rounded.MusicNote; else->Icons.Rounded.Description }; Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Blue.copy(.1f)),contentAlignment=Alignment.Center) { Icon(icon,null,tint=Blue) }; Column(Modifier.weight(1f).padding(horizontal=10.dp)) { Text(f.name,color=ink,fontWeight=FontWeight.SemiBold,maxLines=1); Text(f.mime+" • "+fileSize(f.size),color=muted,fontSize=10.sp,maxLines=1) }; IconButton(onClick={delete(f)}) { Icon(Icons.Rounded.DeleteOutline,null,tint=muted) } } } }
+ }
+}
+
+@Composable private fun DailyPage(surface:Color,ink:Color,muted:Color,w:Boolean,m:Boolean,s:Boolean,km:String,onW:(Boolean)->Unit,onM:(Boolean)->Unit,onS:(Boolean)->Unit,onKm:(String)->Unit) {
+ Column(Modifier.fillMaxSize().padding(20.dp)) {
+  Text("YOUR EVERYDAY",color=Blue,fontSize=10.sp,letterSpacing=2.sp); Text("Catatan harian",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold); Text(SimpleDateFormat("EEEE, dd MMM yyyy",Locale("id","ID")).format(Date()),color=muted,fontSize=12.sp); Spacer(Modifier.height(18.dp))
+  listOf(Triple("Ibadah",Icons.Rounded.Favorite,w),Triple("Waktu makan",Icons.Rounded.Restaurant,m),Triple("Waktu tidur",Icons.Rounded.Bedtime,s)).forEachIndexed { i,item -> val callback=listOf(onW,onM,onS)[i]; Row(Modifier.fillMaxWidth().padding(bottom=9.dp).clip(RoundedCornerShape(18.dp)).background(surface).clickable { callback(!item.third) }.padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(item.second,null,tint=Blue); Text(item.first,Modifier.weight(1f).padding(start=12.dp),color=ink,fontWeight=FontWeight.SemiBold); Checkbox(item.third,callback) } }
+  Spacer(Modifier.height(12.dp)); Text("Jarak tempuh hari ini",color=ink,fontWeight=FontWeight.Bold); OutlinedTextField(km,onKm,Modifier.fillMaxWidth(),label={Text("Kilometer (km)")},singleLine=true)
+ }
+}
+@Composable private fun SettingsPage(surface:Color,ink:Color,muted:Color,dark:Boolean,lang:String,onDark:(Boolean)->Unit,onLang:(String)->Unit) {
+ Column(Modifier.fillMaxSize().padding(20.dp)) {
+  Text("PERSONALIZE",color=Blue,fontSize=10.sp,letterSpacing=2.sp); Text("Pengaturan",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.height(18.dp))
+  Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(surface).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.DarkMode,null,tint=Blue); Column(Modifier.weight(1f).padding(start=12.dp)) { Text("Tema gelap",color=ink,fontWeight=FontWeight.SemiBold); Text("Tampilan nyaman di malam hari",color=muted,fontSize=10.sp) }; Switch(dark,onDark) }
+  Spacer(Modifier.height(10.dp))
+  Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(surface).padding(15.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.Language,null,tint=Blue); Text("Bahasa",Modifier.padding(start=12.dp),color=ink,fontWeight=FontWeight.SemiBold) }; listOf("Indonesia","English").forEach { Row(Modifier.fillMaxWidth().clickable { onLang(it) }.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically) { Text(it,Modifier.weight(1f),color=ink); RadioButton(lang==it,{onLang(it)}) } } }
+  Spacer(Modifier.height(18.dp)); Text("JACK STORAGE",color=Blue,fontWeight=FontWeight.Bold,letterSpacing=2.sp); Text("Version 1.0.0 • Made for everyday",color=muted,fontSize=11.sp)
+ }
+}
+private fun readFiles(p:android.content.SharedPreferences):List<FileItem> = runCatching { val a=JSONArray(p.getString("files","[]")); (0 until a.length()).map { val o=a.getJSONObject(it); FileItem(o.getString("uri"),o.getString("name"),o.getString("mime"),o.optLong("size")) } }.getOrDefault(emptyList())
+private fun saveFiles(p:android.content.SharedPreferences,list:List<FileItem>) { val a=JSONArray(); list.forEach { a.put(JSONObject().put("uri",it.uri).put("name",it.name).put("mime",it.mime).put("size",it.size)) }; p.edit().putString("files",a.toString()).apply() }
+private fun readMoney(p:android.content.SharedPreferences):List<Money> = runCatching { val a=JSONArray(p.getString("money","[]")); (0 until a.length()).map { val o=a.getJSONObject(it); Money(o.getString("note"),o.getLong("amount"),o.getBoolean("income")) } }.getOrDefault(emptyList())
+private fun saveMoney(p:android.content.SharedPreferences,list:List<Money>) { val a=JSONArray(); list.forEach { a.put(JSONObject().put("note",it.note).put("amount",it.amount).put("income",it.income)) }; p.edit().putString("money",a.toString()).apply() }
+private fun fileSize(n:Long)=if(n<1024) n.toString()+" B" else if(n<1048576) "%.1f KB".format(n/1024f) else "%.1f MB".format(n/1048576f)
