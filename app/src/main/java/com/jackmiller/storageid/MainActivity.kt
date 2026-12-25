@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
   Scaffold(containerColor=bg,bottomBar={
    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp).clip(RoundedCornerShape(28.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF09285A),Color(0xFF164D91),Color(0xFF09285A)))).padding(horizontal=7.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceAround) {
     listOf(Page.Home,Page.Files).forEach { p -> FloatingNavItem(p,page,{page=it}) }
-    Box(Modifier.size(50.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0xFF21BFFF),Color(0xFF075DEB))).clickable { filePicker.launch(arrayOf("*/*")) },contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Add,null,tint=Color.White,modifier=Modifier.size(29.dp)) }
+    Box(Modifier.size(50.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0xFF21BFFF),Color(0xFF075DEB)))).clickable { filePicker.launch(arrayOf("*/*")) },contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Add,null,tint=Color.White,modifier=Modifier.size(29.dp)) }
     listOf(Page.Daily,Page.Settings).forEach { p -> FloatingNavItem(p,page,{page=it}) }
    }
   }) { padding ->
