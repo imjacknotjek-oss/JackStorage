@@ -34,7 +34,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Blue = Color(0xFF1769E8)
+private val Blue = Color(0xFF087BFF)
 private data class FileItem(val uri:String,val name:String,val mime:String,val size:Long)
 private data class Money(val note:String,val amount:Long,val income:Boolean)
 private enum class Page { Home, Files, Daily, Settings }
@@ -83,17 +83,16 @@ class MainActivity : ComponentActivity() {
    if(mime.startsWith("audio/")) { song=name; player?.release(); player=runCatching { MediaPlayer().apply { setDataSource(context,uri); prepare() } }.getOrNull(); playing=false }
   }
  }
- val bg=if(dark) Color(0xFF0D1422) else Color(0xFFF2F6FD)
- val surface=if(dark) Color(0xFF192437) else Color.White
- val ink=if(dark) Color(0xFFEAF1FF) else Color(0xFF17243A)
- val muted=if(dark) Color(0xFF9CAEC8) else Color(0xFF74839A)
+ val bg=if(dark) Color(0xFF06152F) else Color(0xFF073B83)
+ val surface=if(dark) Color(0xFF102B55) else Color(0xFF1555A0)
+ val ink=Color(0xFFF4F8FF)
+ val muted=Color(0xFFB8D7FF)
  MaterialTheme(colorScheme=if(dark) darkColorScheme(primary=Color(0xFF8DBAFF),background=bg,surface=surface) else lightColorScheme(primary=Blue,background=bg,surface=surface)) {
   Scaffold(containerColor=bg,bottomBar={
-   NavigationBar(containerColor=surface,tonalElevation=0.dp,modifier=Modifier.padding(horizontal=16.dp,vertical=8.dp).clip(RoundedCornerShape(26.dp))) {
-    Page.values().forEach { p ->
-     val icon=when(p) { Page.Home->Icons.Rounded.Home; Page.Files->Icons.Rounded.Folder; Page.Daily->Icons.Rounded.EventNote; Page.Settings->Icons.Rounded.Settings }
-     NavigationBarItem(selected=page==p,onClick={page=p},icon={Icon(icon,null)},label={Text(when(p) { Page.Home->if(language=="English") "Home" else "Beranda"; Page.Files->if(language=="English") "Files" else "File"; Page.Daily->if(language=="English") "Daily" else "Harian"; Page.Settings->if(language=="English") "Settings" else "Setelan" },fontSize=10.sp)})
-    }
+   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp).clip(RoundedCornerShape(28.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF09285A),Color(0xFF164D91),Color(0xFF09285A)))).padding(horizontal=7.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceAround) {
+    listOf(Page.Home,Page.Files).forEach { p -> FloatingNavItem(p,page,{page=it}) }
+    Box(Modifier.size(50.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0xFF21BFFF),Color(0xFF075DEB))).clickable { filePicker.launch(arrayOf("*/*")) },contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Add,null,tint=Color.White,modifier=Modifier.size(29.dp)) }
+    listOf(Page.Daily,Page.Settings).forEach { p -> FloatingNavItem(p,page,{page=it}) }
    }
   }) { padding ->
    AnimatedContent(page,label="navigation",modifier=Modifier.padding(padding)) { p ->
@@ -303,4 +302,11 @@ private fun openYouTubeMusic(context: Context) {
   val intent=android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse("https://music.youtube.com/")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
   runCatching { context.startActivity(intent) }
  }
+}
+
+@Composable private fun FloatingNavItem(p:Page,current:Page,onSelect:(Page)->Unit) {
+ val selected=current==p
+ val icon=when(p) { Page.Home->Icons.Rounded.Home; Page.Files->Icons.Rounded.Folder; Page.Daily->Icons.Rounded.EventNote; Page.Settings->Icons.Rounded.Settings }
+ val label=when(p) { Page.Home->"Beranda"; Page.Files->"File"; Page.Daily->"Harian"; Page.Settings->"Setelan" }
+ Column(Modifier.clip(RoundedCornerShape(15.dp)).clickable { onSelect(p) }.padding(horizontal=8.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(icon,null,tint=if(selected) Color(0xFF35D6FF) else Color(0xFFBDD9FF),modifier=Modifier.size(21.dp)); Text(label,color=if(selected) Color.White else Color(0xFFBDD9FF),fontSize=9.sp,fontWeight=if(selected) FontWeight.Bold else FontWeight.Normal) }
 }
