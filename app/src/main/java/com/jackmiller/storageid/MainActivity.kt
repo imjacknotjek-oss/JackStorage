@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
  var language by remember { mutableStateOf(prefs.getString("language","Indonesia") ?: "Indonesia") }
  var page by remember { mutableStateOf(Page.Home) }
  var files by remember { mutableStateOf(readFiles(prefs)) }
+ fun mergeMediaFiles() { val media = loadDeviceMedia(context); files = (media + files).distinctBy { it.uri }; saveFiles(prefs, files) }
+ val mediaPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result -> if(result.values.any { it }) mergeMediaFiles() }
  var money by remember { mutableStateOf(readMoney(prefs)) }
  var worship by remember { mutableStateOf(prefs.getBoolean("worship",false)) }
  var meal by remember { mutableStateOf(prefs.getBoolean("meal",false)) }
@@ -97,7 +99,7 @@ class MainActivity : ComponentActivity() {
   }) { padding ->
    AnimatedContent(page,label="navigation",modifier=Modifier.padding(padding)) { p ->
     when(p) {
-     Page.Home -> Home(surface,ink,muted,files.size,distance,money,worship,meal,sleep,if(mediaTitle.isNotBlank()) mediaTitle + if(mediaArtist.isNotBlank()) " • " + mediaArtist else "" else song,mediaIsPlaying || playing,{page=Page.Files},{filePicker.launch(arrayOf("audio/*"))},{ player?.let { runCatching { if(it.isPlaying) { it.pause(); playing=false } else { it.start(); playing=true } } } },{ income=it; dialog=true },{ openYouTubeMusic(context) },{ context.startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) })
+     Page.Home -> Home(surface,ink,muted,files.size,distance,money,worship,meal,sleep,if(mediaTitle.isNotBlank()) mediaTitle + if(mediaArtist.isNotBlank()) " • " + mediaArtist else "" else song,mediaIsPlaying || playing,{page=Page.Files},{filePicker.launch(arrayOf("audio/*"))},{ player?.let { runCatching { if(it.isPlaying) { it.pause(); playing=false } else { it.start(); playing=true } } } },{ income=it; dialog=true },{ openYouTubeMusic(context) },{ val permissions = mediaReadPermissions(); if(permissions.isEmpty()) mergeMediaFiles() else mediaPermissionLauncher.launch(permissions) },{ context.startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) })
      Page.Files -> FilesPage(surface,ink,muted,files,{filePicker.launch(arrayOf("*/*"))},{ item -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(Uri.parse(item.uri),item.mime).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) } },{ item -> files=files-item; saveFiles(prefs,files) })
      Page.Daily -> DailyPage(surface,ink,muted,worship,meal,sleep,distance,{ worship=it; prefs.edit().putBoolean("worship",it).apply() },{ meal=it; prefs.edit().putBoolean("meal",it).apply() },{ sleep=it; prefs.edit().putBoolean("sleep",it).apply() },{ distance=it; prefs.edit().putString("distance",it).apply() })
      Page.Settings -> SettingsPage(surface,ink,muted,dark,language,{dark=it;prefs.edit().putBoolean("dark",it).apply()},{language=it;prefs.edit().putString("language",it).apply()})
@@ -108,11 +110,10 @@ class MainActivity : ComponentActivity() {
  }
 }
 
-@Composable private fun Home(surface:Color,ink:Color,muted:Color,count:Int,distance:String,money:List<Money>,worship:Boolean,meal:Boolean,sleep:Boolean,song:String,playing:Boolean,onFiles:()->Unit,onMusic:()->Unit,onPlay:()->Unit,onMoney:(Boolean)->Unit,onYouTubeMusic:()->Unit,onMediaAccess:()->Unit) {
+@Composable private fun Home(surface:Color,ink:Color,muted:Color,count:Int,distance:String,money:List<Money>,worship:Boolean,meal:Boolean,sleep:Boolean,song:String,playing:Boolean,onFiles:()->Unit,onMusic:()->Unit,onPlay:()->Unit,onMoney:(Boolean)->Unit,onYouTubeMusic:()->Unit,onMediaAccess:()->Unit,onNotificationAccess:()->Unit) {
  val balance=money.sumOf { if(it.income) it.amount else -it.amount }
  LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF087BFA),Color(0xFF0752AE),Color(0xFF061B49)))),contentPadding=PaddingValues(17.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Halo, Jack 👋",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold); Text("Selamat datang di Jack Storage",color=Color(0xFFD1E7FF),fontSize=12.sp) }; Icon(Icons.Rounded.NotificationsNone,null,tint=Color.White) } }
-  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF4B9BF1),Color(0xFF2368C6)))).padding(16.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(78.dp).clip(RoundedCornerShape(50)).background(Color(0xFF0BD4F4).copy(.18f)),contentAlignment=Alignment.Center) { Text("72%",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold) }; Column(Modifier.weight(1f).padding(start=15.dp)) { Text("Penyimpanan",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp); Text("36.5 GB / 128 GB",color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.height(7.dp)); LinearProgressIndicator(progress={.285f},modifier=Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)),color=Color(0xFF14D7F2),trackColor=Color.White.copy(.22f)); Text("Tersisa 91.5 GB",color=Color(0xFFD8ECFF),fontSize=10.sp) } } }
   item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Foto",Icons.Rounded.Image,Color(0xFF9BD7FF)),Triple("Video",Icons.Rounded.PlayCircle,Color(0xFF9BD7FF)),Triple("Musik",Icons.Rounded.MusicNote,Color(0xFFD5B2FF)),Triple("File",Icons.Rounded.Description,Color(0xFFFFD77D))).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2D75C6)).clickable(onClick=onFiles).padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.second,null,tint=x.third,modifier=Modifier.size(25.dp)); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold) } } } }
   item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF2C78C9),Color(0xFF164782)))).padding(11.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(53.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF70B8F5)),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Cloud,null,tint=Color.White,modifier=Modifier.size(30.dp)) }; Column(Modifier.weight(1f).padding(horizontal=10.dp)) { Text(song,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1); Text("Pemutar Musik",color=Color(0xFFC8E4FF),fontSize=10.sp) }; IconButton(onClick=onPlay) { Icon(if(playing) Icons.Rounded.PauseCircle else Icons.Rounded.PlayCircle,null,tint=Color.White,modifier=Modifier.size(35.dp)) } } }
   item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Catatan Hari Ini",Modifier.weight(1f),color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold); Text("Lihat Semua ›",color=Color(0xFFB8DFFF),fontSize=10.sp) } }
@@ -122,7 +123,8 @@ class MainActivity : ComponentActivity() {
   item { Text("Keuangan",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
   item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF20599D)).clickable { onMoney(true) }.padding(12.dp)) { Text("↗ Masuk",color=Color(0xFFCBE8FF),fontSize=10.sp); Text("Rp "+money.filter{it.income}.sumOf{it.amount},color=Color.White,fontWeight=FontWeight.Bold) }; Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF20599D)).clickable { onMoney(false) }.padding(12.dp)) { Text("↘ Keluar",color=Color(0xFFCBE8FF),fontSize=10.sp); Text("Rp "+money.filter{!it.income}.sumOf{it.amount},color=Color.White,fontWeight=FontWeight.Bold) } } }
   item { Text("Saldo saat ini  •  Rp $balance",color=Color(0xFFD1E7FF),fontSize=11.sp) }
-  item { OutlinedButton(onClick=onMediaAccess,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Icon(Icons.Rounded.Headphones,null); Spacer(Modifier.width(7.dp)); Text("Hubungkan sesi media Android") } }
+  item { OutlinedButton(onClick=onMediaAccess,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Icon(Icons.Rounded.FolderOpen,null); Spacer(Modifier.width(7.dp)); Text("Izinkan akses foto, video & musik") } }
+  item { OutlinedButton(onClick=onNotificationAccess,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Icon(Icons.Rounded.Headphones,null); Spacer(Modifier.width(7.dp)); Text("Hubungkan sesi media (opsional)") } }
  }
 }
 
@@ -167,6 +169,51 @@ class MainActivity : ComponentActivity() {
   item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF15519A)).clickable { onDark(!dark) }.padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.LightMode,null,tint=Color(0xFFFFD66D)); Column(Modifier.weight(1f).padding(start=10.dp)) { Text("Tema",color=Color.White,fontWeight=FontWeight.SemiBold); Text(if(dark) "Gelap" else "Terang",color=Color(0xFFBFDEFF),fontSize=10.sp) }; Switch(dark,onDark) } }
   item { listOf(Triple(Icons.Rounded.Notifications,"Notifikasi","Atur pemberitahuan"),Triple(Icons.Rounded.Security,"Keamanan & Privasi","Perlindungan data"),Triple(Icons.Rounded.Info,"Tentang Aplikasi","Jack Storage • 1.0.0")).forEach { x -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Color(0xFF15519A)).padding(14.dp),verticalAlignment=Alignment.CenterVertically) { Icon(x.first,null,tint=Color(0xFF6DDBFF)); Column(Modifier.weight(1f).padding(start=11.dp)) { Text(x.second,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp); Text(x.third,color=Color(0xFFBFDEFF),fontSize=10.sp) }; Icon(Icons.Rounded.ChevronRight,null,tint=Color.White) } } }
  }
+}
+
+
+private fun mediaReadPermissions(): Array<String> = when {
+ android.os.Build.VERSION.SDK_INT >= 34 -> arrayOf(
+  android.Manifest.permission.READ_MEDIA_IMAGES,
+  android.Manifest.permission.READ_MEDIA_VIDEO,
+  android.Manifest.permission.READ_MEDIA_AUDIO,
+  android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+ )
+ android.os.Build.VERSION.SDK_INT >= 33 -> arrayOf(
+  android.Manifest.permission.READ_MEDIA_IMAGES,
+  android.Manifest.permission.READ_MEDIA_VIDEO,
+  android.Manifest.permission.READ_MEDIA_AUDIO
+ )
+ android.os.Build.VERSION.SDK_INT >= 23 -> arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+ else -> emptyArray()
+}
+
+private fun loadDeviceMedia(context: Context): List<FileItem> {
+ val result = mutableListOf<FileItem>()
+ val collection = android.provider.MediaStore.Files.getContentUri("external")
+ val projection = arrayOf(
+  android.provider.MediaStore.Files.FileColumns._ID,
+  android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+  android.provider.MediaStore.MediaColumns.MIME_TYPE,
+  android.provider.MediaStore.MediaColumns.SIZE
+ )
+ val selection = "${android.provider.MediaStore.Files.FileColumns.MEDIA_TYPE} IN (?,?,?)"
+ val args = arrayOf("1","2","3")
+ runCatching {
+  context.contentResolver.query(collection, projection, selection, args,
+   "${android.provider.MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { cursor ->
+   val idCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.Files.FileColumns._ID)
+   val nameCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.MediaColumns.DISPLAY_NAME)
+   val mimeCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.MediaColumns.MIME_TYPE)
+   val sizeCol = cursor.getColumnIndexOrThrow(android.provider.MediaStore.MediaColumns.SIZE)
+   while(cursor.moveToNext()) {
+    val id = cursor.getLong(idCol)
+    val uri = android.content.ContentUris.withAppendedId(collection,id)
+    result += FileItem(uri.toString(),cursor.getString(nameCol) ?: "Media",cursor.getString(mimeCol) ?: "application/octet-stream",cursor.getLong(sizeCol))
+   }
+  }
+ }
+ return result
 }
 
 private fun readFiles(p:android.content.SharedPreferences):List<FileItem> = runCatching { val a=JSONArray(p.getString("files","[]")); (0 until a.length()).map { val o=a.getJSONObject(it); FileItem(o.getString("uri"),o.getString("name"),o.getString("mime"),o.optLong("size")) } }.getOrDefault(emptyList())
