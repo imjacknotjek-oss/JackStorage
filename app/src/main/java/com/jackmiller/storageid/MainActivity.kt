@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
   item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Foto",Icons.Rounded.Image,Color(0xFF9BD7FF)),Triple("Video",Icons.Rounded.PlayCircle,Color(0xFF9BD7FF)),Triple("Musik",Icons.Rounded.MusicNote,Color(0xFFD5B2FF)),Triple("File",Icons.Rounded.Description,Color(0xFFFFD77D))).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2D75C6)).clickable(onClick=onFiles).padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.second,null,tint=x.third,modifier=Modifier.size(25.dp)); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold) } } } }
   item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF2C78C9),Color(0xFF164782)))).padding(11.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(53.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF70B8F5)),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Cloud,null,tint=Color.White,modifier=Modifier.size(30.dp)) }; Column(Modifier.weight(1f).padding(horizontal=10.dp)) { Text(song,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1); Text("Pemutar Musik",color=Color(0xFFC8E4FF),fontSize=10.sp) }; IconButton(onClick=onPlay) { Icon(if(playing) Icons.Rounded.PauseCircle else Icons.Rounded.PlayCircle,null,tint=Color.White,modifier=Modifier.size(35.dp)) } } }
   item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Catatan Hari Ini",Modifier.weight(1f),color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold); Text("Lihat Semua ›",color=Color(0xFFB8DFFF),fontSize=10.sp) } }
-  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Ibadah",worship,Icons.Rounded.Mosque),Triple("Makan",meal,Icons.Rounded.Restaurant),Triple("Tidur",sleep,Icons.Rounded.Bed)).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2466B2)).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.third,null,tint=Color.White); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold); Text(if(x.second) "Selesai" else "Belum",color=Color(0xFFBCE0FF),fontSize=9.sp) } } } }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Ibadah",worship,Icons.Rounded.AccountBalance),Triple("Makan",meal,Icons.Rounded.Restaurant),Triple("Tidur",sleep,Icons.Rounded.Bed)).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2466B2)).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.third,null,tint=Color.White); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold); Text(if(x.second) "Selesai" else "Belum",color=Color(0xFFBCE0FF),fontSize=9.sp) } } } }
   item { Text("Perjalanan",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
   item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF2365B1)).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.DirectionsCar,null,tint=Color(0xFF62DDFB),modifier=Modifier.size(32.dp)); Column(Modifier.padding(start=12.dp)) { Text("Jarak Hari Ini",color=Color(0xFFCAE5FF),fontSize=10.sp); Text(if(distance.isBlank()) "Belum dicatat" else "$distance km",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold) } } }
   item { Text("Keuangan",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
@@ -148,83 +148,24 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun DailyPage(surface:Color,ink:Color,muted:Color,w:Boolean,m:Boolean,s:Boolean,km:String,onW:(Boolean)->Unit,onM:(Boolean)->Unit,onS:(Boolean)->Unit,onKm:(String)->Unit) {
- LazyColumn(
-  modifier=Modifier.fillMaxSize(),
-  contentPadding=PaddingValues(20.dp),
-  verticalArrangement=Arrangement.spacedBy(12.dp)
- ) {
-  item {
-   Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-    Text("YOUR EVERYDAY",color=Blue,fontSize=10.sp,letterSpacing=2.sp)
-    Text("Catatan harian",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold)
-    Text(SimpleDateFormat("EEEE, dd MMM yyyy",Locale("id","ID")).format(Date()),color=muted,fontSize=12.sp)
-   }
-  }
-  item {
-   listOf(Triple("Ibadah",Icons.Rounded.Favorite,w),Triple("Waktu makan",Icons.Rounded.Restaurant,m),Triple("Waktu tidur",Icons.Rounded.Bedtime,s)).forEachIndexed { index,item ->
-    val callback=listOf(onW,onM,onS)[index]
-    Row(
-     Modifier.fillMaxWidth().padding(bottom=9.dp).clip(RoundedCornerShape(18.dp))
-      .background(surface).clickable { callback(!item.third) }.padding(15.dp),
-     verticalAlignment=Alignment.CenterVertically
-    ) {
-     Icon(item.second,null,tint=Blue)
-     Text(item.first,Modifier.weight(1f).padding(start=12.dp),color=ink,fontWeight=FontWeight.SemiBold)
-     Checkbox(item.third,callback)
-    }
-   }
-  }
-  item {
-   Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-    Text("Jarak tempuh hari ini",color=ink,fontWeight=FontWeight.Bold)
-    OutlinedTextField(km,onKm,Modifier.fillMaxWidth(),label={Text("Kilometer (km)")},singleLine=true)
-   }
-  }
+ LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF087BFA),Color(0xFF073778),Color(0xFF061B49)))),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.EventNote,null,tint=Color.White); Text("Harian",Modifier.weight(1f).padding(start=10.dp),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold); Icon(Icons.Rounded.MoreVert,null,tint=Color.White) } }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) { listOf("Ibadah","Makan","Tidur").forEach { Text(it,Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF1264C3)).clickable { }.padding(horizontal=17.dp,vertical=9.dp),color=Color.White,fontSize=11.sp) } } }
+  item { Text(SimpleDateFormat("EEEE, dd MMMM yyyy",Locale("id","ID")).format(Date()),color=Color(0xFFCCE6FF),fontSize=12.sp) }
+  item { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.verticalGradient(listOf(Color(0xFF276FB7),Color(0xFF112F69)))).padding(14.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) { listOf("Subuh" to "05:12","Dzuhur" to "12:20","Ashar" to "15:45","Maghrib" to "18:12","Isya" to "19:30").forEachIndexed { i,x -> Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.WbSunny,null,tint=if(i==3) Color(0xFFFFCB65) else Color(0xFF5CE1F3)); Column(Modifier.weight(1f).padding(start=10.dp)) { Text(x.first,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp); Text(x.second,color=Color(0xFFC2DFFF),fontSize=10.sp) }; Text(if(w) "✓ Selesai" else "Belum",color=if(w) Color(0xFF5DE3AD) else Color(0xFFC2DFFF),fontSize=10.sp) } } } }
+  item { Text("Kebiasaan harian",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
+  item { listOf(Triple("Ibadah",w,onW),Triple("Makan",m,onM),Triple("Tidur",s,onS)).forEach { x -> Row(Modifier.fillMaxWidth().padding(bottom=7.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1D579B)).clickable { x.third(!x.second) }.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.CheckCircle,null,tint=Color(0xFF54DDF3)); Text(x.first,Modifier.weight(1f).padding(start=10.dp),color=Color.White,fontWeight=FontWeight.SemiBold); Checkbox(x.second,x.third) } } }
+  item { Column(verticalArrangement=Arrangement.spacedBy(7.dp)) { Text("Jarak tempuh",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold); OutlinedTextField(km,onKm,Modifier.fillMaxWidth(),label={Text("Jarak hari ini (km)")},singleLine=true) } }
  }
 }
 
 @Composable private fun SettingsPage(surface:Color,ink:Color,muted:Color,dark:Boolean,lang:String,onDark:(Boolean)->Unit,onLang:(String)->Unit) {
- LazyColumn(
-  modifier=Modifier.fillMaxSize(),
-  contentPadding=PaddingValues(20.dp),
-  verticalArrangement=Arrangement.spacedBy(12.dp)
- ) {
-  item {
-   Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-    Text("PERSONALIZE",color=Blue,fontSize=10.sp,letterSpacing=2.sp)
-    Text("Pengaturan",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold)
-   }
-  }
-  item {
-   Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(surface).padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
-    Icon(Icons.Rounded.DarkMode,null,tint=Blue)
-    Column(Modifier.weight(1f).padding(start=12.dp)) {
-     Text("Tema gelap",color=ink,fontWeight=FontWeight.SemiBold)
-     Text("Tampilan nyaman di malam hari",color=muted,fontSize=10.sp)
-    }
-    Switch(dark,onDark)
-   }
-  }
-  item {
-   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(surface).padding(15.dp)) {
-    Row(verticalAlignment=Alignment.CenterVertically) {
-     Icon(Icons.Rounded.Language,null,tint=Blue)
-     Text("Bahasa",Modifier.padding(start=12.dp),color=ink,fontWeight=FontWeight.SemiBold)
-    }
-    listOf("Indonesia","English").forEach { language ->
-     Row(Modifier.fillMaxWidth().clickable { onLang(language) }.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically) {
-      Text(language,Modifier.weight(1f),color=ink)
-      RadioButton(lang==language,{onLang(language)})
-     }
-    }
-   }
-  }
-  item {
-   Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-    Text("JACK STORAGE",color=Blue,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-    Text("Version 1.0.0 • Made for everyday",color=muted,fontSize=11.sp)
-   }
-  }
+ LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF087BFA),Color(0xFF073778),Color(0xFF061B49)))),contentPadding=PaddingValues(19.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.Settings,null,tint=Color.White); Text("Setelan",Modifier.weight(1f).padding(start=10.dp),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold); Icon(Icons.Rounded.Search,null,tint=Color.White) } }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF15519A)).padding(16.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(48.dp).clip(RoundedCornerShape(50)).background(Brush.linearGradient(listOf(Color(0xFF20C9FF),Color(0xFF075BE9)))),contentAlignment=Alignment.Center) { Text("JS",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Black) }; Column(Modifier.padding(start=12.dp)) { Text("Jack Storage",color=Color.White,fontWeight=FontWeight.Bold); Text("Versi 1.0.0",color=Color(0xFFBFDEFF),fontSize=10.sp) } } }
+  item { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF15519A)).padding(15.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.Language,null,tint=Color(0xFF74D9FF)); Column(Modifier.weight(1f).padding(start=10.dp)) { Text("Bahasa / Language",color=Color.White,fontWeight=FontWeight.SemiBold); Text("Pilih bahasa aplikasi",color=Color(0xFFBFDEFF),fontSize=10.sp) } }; listOf("Indonesia","English").forEach { language -> Row(Modifier.fillMaxWidth().clickable { onLang(language) }.padding(start=35.dp),verticalAlignment=Alignment.CenterVertically) { Text(language,Modifier.weight(1f),color=Color.White,fontSize=12.sp); RadioButton(lang==language,{onLang(language)}) } } } }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF15519A)).clickable { onDark(!dark) }.padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.LightMode,null,tint=Color(0xFFFFD66D)); Column(Modifier.weight(1f).padding(start=10.dp)) { Text("Tema",color=Color.White,fontWeight=FontWeight.SemiBold); Text(if(dark) "Gelap" else "Terang",color=Color(0xFFBFDEFF),fontSize=10.sp) }; Switch(dark,onDark) } }
+  item { listOf(Triple(Icons.Rounded.Notifications,"Notifikasi","Atur pemberitahuan"),Triple(Icons.Rounded.Security,"Keamanan & Privasi","Perlindungan data"),Triple(Icons.Rounded.Info,"Tentang Aplikasi","Jack Storage • 1.0.0")).forEach { x -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Color(0xFF15519A)).padding(14.dp),verticalAlignment=Alignment.CenterVertically) { Icon(x.first,null,tint=Color(0xFF6DDBFF)); Column(Modifier.weight(1f).padding(start=11.dp)) { Text(x.second,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp); Text(x.third,color=Color(0xFFBFDEFF),fontSize=10.sp) }; Icon(Icons.Rounded.ChevronRight,null,tint=Color.White) } } }
  }
 }
 
