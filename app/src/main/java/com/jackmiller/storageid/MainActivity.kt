@@ -110,101 +110,39 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun Home(surface:Color,ink:Color,muted:Color,count:Int,distance:String,money:List<Money>,worship:Boolean,meal:Boolean,sleep:Boolean,song:String,playing:Boolean,onFiles:()->Unit,onMusic:()->Unit,onPlay:()->Unit,onMoney:(Boolean)->Unit,onYouTubeMusic:()->Unit,onMediaAccess:()->Unit) {
  val balance=money.sumOf { if(it.income) it.amount else -it.amount }
- LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(15.dp)) {
-  item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("JACK STORAGE",color=muted,fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold); Text("Your space, your day.",color=ink,fontSize=24.sp,fontWeight=FontWeight.Bold) }; Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Blue),contentAlignment=Alignment.Center) { Text("JS",color=Color.White,fontWeight=FontWeight.Black,fontSize=18.sp) } } }
-  item { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Blue,Color(0xFF073B96)))).padding(22.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("YOUR PERSONAL SPACE",color=Color.White.copy(.75f),fontSize=10.sp,letterSpacing=1.5.sp); Text(count.toString()+" files saved",color=Color.White,fontSize=29.sp,fontWeight=FontWeight.Bold); Text("Satu ruang untuk file dan keseharianmu.",color=Color.White.copy(.85f),fontSize=12.sp); Button(onClick=onFiles,colors=ButtonDefaults.buttonColors(containerColor=Color.White.copy(.2f))) { Icon(Icons.Rounded.Add,null); Text("Tambah file") } } }
-  item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) { Stat("File",count.toString(),Icons.Rounded.Folder,surface,ink,muted,Modifier.weight(1f)); Stat("Jarak",if(distance.isBlank()) "— km" else distance+" km",Icons.Rounded.Route,surface,ink,muted,Modifier.weight(1f)); Stat("Saldo","Rp "+balance.toString(),Icons.Rounded.AccountBalanceWallet,surface,ink,muted,Modifier.weight(1f)) } }
-  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(surface).clickable(onClick=onMusic).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Blue),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.MusicNote,null,tint=Color.White) }; Column(Modifier.weight(1f).padding(horizontal=12.dp)) { Text("NOW PLAYING",color=muted,fontSize=9.sp,letterSpacing=1.5.sp); Text(song,color=ink,fontWeight=FontWeight.SemiBold,maxLines=1); Text("Musik lokal • atau hubungkan sesi media",color=muted,fontSize=10.sp) }; IconButton(onClick=onPlay) { Icon(if(playing) Icons.Rounded.PauseCircle else Icons.Rounded.PlayCircle,null,tint=Blue,modifier=Modifier.size(34.dp)) } } }
-  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(surface).clickable(onClick=onYouTubeMusic).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFFFFE7E7)),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.PlayArrow,null,tint=Color(0xFFE53935),modifier=Modifier.size(29.dp)) }; Column(Modifier.weight(1f).padding(horizontal=12.dp)) { Text("YOUTUBE MUSIC",color=muted,fontSize=9.sp,letterSpacing=1.4.sp); Text("Putar musik online",color=ink,fontWeight=FontWeight.SemiBold); Text("Buka aplikasi YouTube Music",color=muted,fontSize=10.sp) }; Icon(Icons.Rounded.OpenInNew,null,tint=Blue) } }
-  item { OutlinedButton(onClick=onMediaAccess,modifier=Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Headphones,null); Spacer(Modifier.width(8.dp)); Text("Izinkan akses sesi media Android") } }
-  item { Header("DAILY RHYTHM","Aktivitas harian",ink) }
-  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Day("Ibadah",worship,surface,ink,Modifier.weight(1f)); Day("Makan",meal,surface,ink,Modifier.weight(1f)); Day("Tidur",sleep,surface,ink,Modifier.weight(1f)) } }
-  item { Header("MOVEMENT","Jarak tempuh",ink) }
-  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(surface).padding(18.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.Route,null,tint=Blue); Column(Modifier.padding(start=12.dp)) { Text("Total perjalanan",color=muted,fontSize=11.sp); Text(if(distance.isBlank()) "Belum dicatat" else distance+" km",color=ink,fontSize=20.sp,fontWeight=FontWeight.Bold) } } }
-  item { Header("MONEY FLOW","Keuangan",ink) }
-  item { Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) { MoneyButton("Uang masuk",true,surface,Modifier.weight(1f)){onMoney(true)}; MoneyButton("Uang keluar",false,surface,Modifier.weight(1f)){onMoney(false)} } }
-  items(money.takeLast(3).reversed()) { e -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(surface).padding(13.dp),verticalAlignment=Alignment.CenterVertically) { Icon(if(e.income) Icons.Rounded.AddCircle else Icons.Rounded.RemoveCircle,null,tint=if(e.income) Color(0xFF159B77) else Color(0xFFE07865)); Text(e.note,Modifier.weight(1f).padding(start=9.dp),color=ink); Text((if(e.income) "+" else "−")+"Rp "+e.amount,color=ink,fontWeight=FontWeight.SemiBold,fontSize=12.sp) } }
+ LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF087BFA),Color(0xFF0752AE),Color(0xFF061B49)))),contentPadding=PaddingValues(17.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Halo, Jack 👋",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold); Text("Selamat datang di Jack Storage",color=Color(0xFFD1E7FF),fontSize=12.sp) }; Icon(Icons.Rounded.NotificationsNone,null,tint=Color.White) } }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF4B9BF1),Color(0xFF2368C6)))).padding(16.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(78.dp).clip(RoundedCornerShape(50)).background(Color(0xFF0BD4F4).copy(.18f)),contentAlignment=Alignment.Center) { Text("72%",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold) }; Column(Modifier.weight(1f).padding(start=15.dp)) { Text("Penyimpanan",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp); Text("36.5 GB / 128 GB",color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.height(7.dp)); LinearProgressIndicator(progress={.285f},modifier=Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)),color=Color(0xFF14D7F2),trackColor=Color.White.copy(.22f)); Text("Tersisa 91.5 GB",color=Color(0xFFD8ECFF),fontSize=10.sp) } } }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Foto",Icons.Rounded.Image,Color(0xFF9BD7FF)),Triple("Video",Icons.Rounded.PlayCircle,Color(0xFF9BD7FF)),Triple("Musik",Icons.Rounded.MusicNote,Color(0xFFD5B2FF)),Triple("File",Icons.Rounded.Description,Color(0xFFFFD77D))).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2D75C6)).clickable(onClick=onFiles).padding(vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.second,null,tint=x.third,modifier=Modifier.size(25.dp)); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold) } } } }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF2C78C9),Color(0xFF164782)))).padding(11.dp),verticalAlignment=Alignment.CenterVertically) { Box(Modifier.size(53.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF70B8F5)),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.Cloud,null,tint=Color.White,modifier=Modifier.size(30.dp)) }; Column(Modifier.weight(1f).padding(horizontal=10.dp)) { Text(song,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1); Text("Pemutar Musik",color=Color(0xFFC8E4FF),fontSize=10.sp) }; IconButton(onClick=onPlay) { Icon(if(playing) Icons.Rounded.PauseCircle else Icons.Rounded.PlayCircle,null,tint=Color.White,modifier=Modifier.size(35.dp)) } } }
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Catatan Hari Ini",Modifier.weight(1f),color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold); Text("Lihat Semua ›",color=Color(0xFFB8DFFF),fontSize=10.sp) } }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(Triple("Ibadah",worship,Icons.Rounded.Mosque),Triple("Makan",meal,Icons.Rounded.Restaurant),Triple("Tidur",sleep,Icons.Rounded.Bed)).forEach { x -> Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF2466B2)).padding(12.dp),horizontalAlignment=Alignment.CenterHorizontally) { Icon(x.third,null,tint=Color.White); Text(x.first,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold); Text(if(x.second) "Selesai" else "Belum",color=Color(0xFFBCE0FF),fontSize=9.sp) } } } }
+  item { Text("Perjalanan",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
+  item { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF2365B1)).padding(15.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.DirectionsCar,null,tint=Color(0xFF62DDFB),modifier=Modifier.size(32.dp)); Column(Modifier.padding(start=12.dp)) { Text("Jarak Hari Ini",color=Color(0xFFCAE5FF),fontSize=10.sp); Text(if(distance.isBlank()) "Belum dicatat" else "$distance km",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold) } } }
+  item { Text("Keuangan",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold) }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF20599D)).clickable { onMoney(true) }.padding(12.dp)) { Text("↗ Masuk",color=Color(0xFFCBE8FF),fontSize=10.sp); Text("Rp "+money.filter{it.income}.sumOf{it.amount},color=Color.White,fontWeight=FontWeight.Bold) }; Column(Modifier.weight(1f).clip(RoundedCornerShape(15.dp)).background(Color(0xFF20599D)).clickable { onMoney(false) }.padding(12.dp)) { Text("↘ Keluar",color=Color(0xFFCBE8FF),fontSize=10.sp); Text("Rp "+money.filter{!it.income}.sumOf{it.amount},color=Color.White,fontWeight=FontWeight.Bold) } } }
+  item { Text("Saldo saat ini  •  Rp $balance",color=Color(0xFFD1E7FF),fontSize=11.sp) }
+  item { OutlinedButton(onClick=onMediaAccess,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White)) { Icon(Icons.Rounded.Headphones,null); Spacer(Modifier.width(7.dp)); Text("Hubungkan sesi media Android") } }
  }
 }
+
 @Composable private fun Stat(label:String,value:String,icon:androidx.compose.ui.graphics.vector.ImageVector,surface:Color,ink:Color,muted:Color,modifier:Modifier) { Column(modifier.clip(RoundedCornerShape(18.dp)).background(surface).padding(11.dp)) { Icon(icon,null,tint=Blue); Spacer(Modifier.height(8.dp)); Text(value,color=ink,fontWeight=FontWeight.Bold,fontSize=12.sp,maxLines=1); Text(label,color=muted,fontSize=10.sp) } }
 @Composable private fun Header(k:String,t:String,ink:Color) { Column { Text(k,color=Blue,fontSize=9.sp,letterSpacing=1.5.sp,fontWeight=FontWeight.Bold); Text(t,color=ink,fontSize=18.sp,fontWeight=FontWeight.Bold) } }
 @Composable private fun Day(label:String,done:Boolean,surface:Color,ink:Color,modifier:Modifier) { Column(modifier.clip(RoundedCornerShape(17.dp)).background(surface).padding(13.dp)) { Icon(Icons.Rounded.CheckCircle,null,tint=if(done) Color(0xFF159B77) else Blue); Text(label,color=ink,fontWeight=FontWeight.SemiBold,fontSize=11.sp); Text(if(done) "Selesai" else "Belum",color=Color.Gray,fontSize=9.sp) } }
 @Composable private fun MoneyButton(label:String,income:Boolean,surface:Color,modifier:Modifier,onClick:()->Unit) { Row(modifier.clip(RoundedCornerShape(17.dp)).background(surface).clickable(onClick=onClick).padding(14.dp),verticalAlignment=Alignment.CenterVertically) { Icon(if(income) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,null,tint=if(income) Color(0xFF159B77) else Color(0xFFE07865)); Text(label,Modifier.padding(start=8.dp),fontWeight=FontWeight.SemiBold,fontSize=12.sp) } }
 
 @Composable private fun FilesPage(surface:Color,ink:Color,muted:Color,files:List<FileItem>,add:()->Unit,open:(FileItem)->Unit,delete:(FileItem)->Unit) {
- var filter by remember { mutableStateOf("Semua") }
- var search by remember { mutableStateOf("") }
+ var filter by remember { mutableStateOf("Semua") }; var search by remember { mutableStateOf("") }
  val categories=listOf("Semua","Gambar","Video","Musik","Dokumen")
- val visible=files.filter { f ->
-  val category=when {
-   f.mime.startsWith("image/")->"Gambar"
-   f.mime.startsWith("video/")->"Video"
-   f.mime.startsWith("audio/")->"Musik"
-   else->"Dokumen"
-  }
-  (filter=="Semua"||filter==category)&&f.name.contains(search,true)
- }
- LazyColumn(
-  modifier=Modifier.fillMaxSize().padding(horizontal=19.dp),
-  contentPadding=PaddingValues(top=22.dp,bottom=28.dp),
-  verticalArrangement=Arrangement.spacedBy(9.dp)
- ) {
-  item {
-   Row(verticalAlignment=Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-     Text("YOUR LIBRARY",color=Blue,fontSize=10.sp,letterSpacing=2.sp)
-     Text("Penyimpanan",color=ink,fontSize=26.sp,fontWeight=FontWeight.Bold)
-    }
-    FilledIconButton(onClick=add) { Icon(Icons.Rounded.Add,null) }
-   }
-  }
-  item {
-   OutlinedTextField(
-    value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth(),
-    placeholder={Text("Cari file...")},leadingIcon={Icon(Icons.Rounded.Search,null)},
-    singleLine=true,shape=RoundedCornerShape(17.dp)
-   )
-  }
-  item {
-   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-    categories.forEach { category ->
-     FilterChip(selected=filter==category,onClick={filter=category},label={Text(category,fontSize=10.sp)})
-    }
-   }
-  }
-  if(visible.isEmpty()) {
-   item {
-    Box(Modifier.fillMaxWidth().height(260.dp),contentAlignment=Alignment.Center) {
-     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-      Icon(Icons.Rounded.FolderOpen,null,tint=Blue,modifier=Modifier.size(48.dp))
-      Text(if(files.isEmpty()) "Belum ada file" else "File tidak ditemukan",color=ink,fontWeight=FontWeight.SemiBold)
-      Text(if(files.isEmpty()) "Pilih file dari perangkat untuk mulai" else "Coba kata kunci atau kategori lain",color=muted,fontSize=11.sp)
-     }
-    }
-   }
-  } else {
-   items(visible,key={it.uri}) { file ->
-    Row(
-     Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(surface)
-      .clickable { open(file) }.padding(13.dp),
-     verticalAlignment=Alignment.CenterVertically
-    ) {
-     val icon=when {
-      file.mime.startsWith("image/")->Icons.Rounded.Image
-      file.mime.startsWith("video/")->Icons.Rounded.Movie
-      file.mime.startsWith("audio/")->Icons.Rounded.MusicNote
-      else->Icons.Rounded.Description
-     }
-     Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Blue.copy(.1f)),contentAlignment=Alignment.Center) {
-      Icon(icon,null,tint=Blue)
-     }
-     Column(Modifier.weight(1f).padding(horizontal=10.dp)) {
-      Text(file.name,color=ink,fontWeight=FontWeight.SemiBold,maxLines=1)
-      Text(file.mime+" • "+fileSize(file.size),color=muted,fontSize=10.sp,maxLines=1)
-     }
-     IconButton(onClick={delete(file)}) { Icon(Icons.Rounded.DeleteOutline,null,tint=muted) }
-    }
-   }
+ val visible=files.filter { f -> val cat=when { f.mime.startsWith("image/")->"Gambar"; f.mime.startsWith("video/")->"Video"; f.mime.startsWith("audio/")->"Musik"; else->"Dokumen" }; (filter=="Semua"||filter==cat)&&f.name.contains(search,true) }
+ LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF087BFA),Color(0xFF073778),Color(0xFF061B49)))).padding(horizontal=15.dp),contentPadding=PaddingValues(top=20.dp,bottom=25.dp),verticalArrangement=Arrangement.spacedBy(11.dp)) {
+  item { Row(verticalAlignment=Alignment.CenterVertically) { Text("‹",color=Color.White,fontSize=29.sp); Text("File Saya",Modifier.weight(1f).padding(start=8.dp),color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold); IconButton(onClick=add) { Icon(Icons.Rounded.Add,null,tint=Color.White) }; Icon(Icons.Rounded.MoreVert,null,tint=Color.White) } }
+  item { OutlinedTextField(search,{search=it},Modifier.fillMaxWidth(),placeholder={Text("Cari file...")},leadingIcon={Icon(Icons.Rounded.Search,null)},singleLine=true,shape=RoundedCornerShape(16.dp)) }
+  item { Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { categories.forEach { cat -> FilterChip(selected=filter==cat,onClick={filter=cat},label={Text(cat,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF087BFF),selectedLabelColor=Color.White,containerColor=Color(0xFF17477E),labelColor=Color(0xFFD4E8FF))) } } }
+  if(visible.isEmpty()) item { Box(Modifier.fillMaxWidth().height(230.dp),contentAlignment=Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally) { Icon(Icons.Rounded.FolderOpen,null,tint=Color.White,modifier=Modifier.size(46.dp)); Text(if(files.isEmpty()) "Belum ada file" else "File tidak ditemukan",color=Color.White,fontWeight=FontWeight.SemiBold); Text("Pilih file dari perangkat untuk mulai",color=Color(0xFFB9D9FF),fontSize=11.sp) } } }
+  else {
+   items(visible.chunked(2)) { pair -> Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) { pair.forEach { file -> val ic=when { file.mime.startsWith("image/")->Icons.Rounded.Image; file.mime.startsWith("video/")->Icons.Rounded.Movie; file.mime.startsWith("audio/")->Icons.Rounded.MusicNote; else->Icons.Rounded.Description }; Column(Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(Color(0xFF16477F)).clickable { open(file) }.padding(9.dp)) { Box(Modifier.fillMaxWidth().height(85.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFF3787D9),Color(0xFF172F78)))),contentAlignment=Alignment.Center) { Icon(ic,null,tint=Color.White,modifier=Modifier.size(37.dp)) }; Text(file.name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=11.sp,maxLines=1); Text(fileSize(file.size),color=Color(0xFFC5DFFF),fontSize=9.sp); Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) { IconButton(onClick={delete(file)},modifier=Modifier.size(24.dp)) { Icon(Icons.Rounded.MoreVert,null,tint=Color.White,modifier=Modifier.size(17.dp)) } } } }; if(pair.size==1) Spacer(Modifier.weight(1f)) } }
+   items(visible) { file -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFF123C70)).clickable { open(file) }.padding(10.dp),verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Rounded.InsertDriveFile,null,tint=Color(0xFF59C5FF)); Column(Modifier.weight(1f).padding(horizontal=10.dp)) { Text(file.name,color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold,maxLines=1); Text(file.mime+" • "+fileSize(file.size),color=Color(0xFFB8D8FF),fontSize=9.sp) }; IconButton(onClick={delete(file)}) { Icon(Icons.Rounded.MoreVert,null,tint=Color.White) } } }
   }
  }
 }
